@@ -1,0 +1,10 @@
+{
+  "name": "KRiKBUZZ LIVE",
+  "short_name": "KRiKBUZZ",
+  "description": "Real-time cricket broadcasting, scorecards, predictions, and AI match intelligence.",
+  "start_url": "/match/demo/scorecard",
+  "display": "standalone",
+  "background_color": "#090B0A",
+  "theme_color": "#090B0A",
+  "icons": []
+}
