@@ -18,6 +18,32 @@ flowchart LR
 - Guarantees **one WebSocket per active match session** with zero lost events when switching between Overview, Scorecard, Predictions, Leaderboard, Fan Zone, and Ask AI.
 - All displayed scores, batting/bowling tables, extras, fall of wickets, and over summaries derive strictly from persisted backend `Ball` records.
 
+## Data Model (PostgreSQL — Source of Truth)
+```mermaid
+erDiagram
+  users ||--o{ predictions : submits
+  users ||--o{ prediction_scores : aggregates
+  users ||--o{ chat_messages : posts
+  matches ||--o{ innings : contains
+  matches ||--o{ balls : records
+  matches ||--o{ predictions : scopes
+  matches ||--o{ prediction_scores : ranks
+  matches ||--o{ chat_messages : hosts
+  matches ||--o{ ai_commentary : narrates
+  innings ||--o{ balls : groups
+  balls ||--o| ai_commentary : describes
+```
+- `balls` enforces `UNIQUE(match_id, sequence_number)` (never resets across innings).
+- `predictions` enforces `UNIQUE(match_id, user_id, prediction_type, target_ref)`.
+- `prediction_scores` enforces `UNIQUE(match_id, user_id)`.
+- `ai_commentary` enforces `UNIQUE(match_id, ball_sequence)`.
+
+## Key Architectural Trade-Offs
+- **Single-worker in-memory WS hub vs. Redis Pub/Sub:** Chosen for hackathon simplicity and zero extra infra (`<1 ms` local fan-out); requires Redis Pub/Sub (G1) to scale horizontally beyond 1 backend worker.
+- **Database-derived scorecards vs. cached counters:** Slightly higher read work per match summary, traded for guaranteed correctness (cached columns can never drift from persisted `balls`).
+- **Fail-closed chat moderation vs. fail-open:** Returns `503` when Gemini is unavailable rather than risking abusive messages leaking into live chat.
+- **Async post-commit AI commentary vs. inline generation:** Slight delay before the AI line appears, traded for zero blocking of score updates or WebSocket delivery.
+
 ## Walkthrough Deep-Dive Answers
 
 ### 1. How a reconnecting fan gets every missed ball (without gaps or duplicates)
