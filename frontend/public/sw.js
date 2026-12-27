@@ -1,5 +1,5 @@
-const SHELL_CACHE = "krikbuzz-shell-v1";
-const API_CACHE = "krikbuzz-scorecard-api-v1";
+const SHELL_CACHE = "krikbuzz-shell-v2";
+const API_CACHE = "krikbuzz-scorecard-api-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -38,7 +38,10 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(request))
+        .catch(async () => {
+          const cached = await caches.match(request);
+          return cached || Response.error();
+        })
     );
     return;
   }
@@ -46,7 +49,10 @@ self.addEventListener("fetch", (event) => {
   // SPA navigation fallback to cached app shell when offline.
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).catch(() => caches.match("/index.html"))
+      fetch(request).catch(async () => {
+        const cached = await caches.match("/index.html");
+        return cached || Response.error();
+      })
     );
   }
 });

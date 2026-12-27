@@ -25,7 +25,11 @@ class Settings(BaseSettings):
     PORT: int = 8000
 
     DATABASE_URL: str = "postgresql+psycopg://postgres:postgres@localhost:5432/krikbuzz"
-    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    CORS_ORIGINS: str = (
+        "https://frontend-delta-plum-31.vercel.app,"
+        "http://localhost:5173,"
+        "http://127.0.0.1:5173"
+    )
 
     LOG_LEVEL: str = "INFO"
 
@@ -64,7 +68,16 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> List[str]:
-        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+        origins = [
+            origin.strip().rstrip("/")
+            for origin in self.CORS_ORIGINS.split(",")
+            if origin.strip()
+        ]
+        # Always allow the deployed production Vercel origin even if omitted in env.
+        prod_origin = "https://frontend-delta-plum-31.vercel.app"
+        if prod_origin not in origins:
+            origins.append(prod_origin)
+        return origins
 
     def validate_production_config(self) -> list[str]:
         """Return safe, secret-free warnings for missing/weak production settings."""
