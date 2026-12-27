@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.0-flash"
     GEMINI_TIMEOUT_SECONDS: float = 8.0
+    AI_ENABLED: bool = False
 
     CHAT_RATE_LIMIT_MAX: int = 5
     CHAT_RATE_LIMIT_WINDOW_SECONDS: float = 10.0
@@ -70,7 +71,7 @@ class Settings(BaseSettings):
         warnings: list[str] = []
         if self.JWT_SECRET_KEY == "change-me-in-production" or len(self.JWT_SECRET_KEY) < 32:
             warnings.append("JWT_SECRET_KEY should be a random secret of at least 32 bytes.")
-        if not self.GEMINI_API_KEY.strip():
+        if self.AI_ENABLED and not self.GEMINI_API_KEY.strip():
             warnings.append("GEMINI_API_KEY is not set; chat moderation will return 503 and AI features are inactive.")
         if not self.ADMIN_EMAIL.strip() or not self.ADMIN_PASSWORD:
             warnings.append("ADMIN_EMAIL / ADMIN_PASSWORD not set; initial admin bootstrap skipped.")

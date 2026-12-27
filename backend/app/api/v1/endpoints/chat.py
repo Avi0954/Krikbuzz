@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.config import settings
 from app.db.session import get_db
 from app.models.chat_message import ChatMessage
 from app.models.match import Match
@@ -90,21 +91,22 @@ async def post_chat_message(
             detail="Rate limit exceeded: maximum 5 messages per 10 seconds",
         )
 
-    # Gemini API moderation (fail-closed: never silently allow on failure).
-    try:
-        decision = await moderate_chat_message(payload.text)
-    except ModerationUnavailableError:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Chat moderation service is currently unavailable",
-        )
+    # Gemini API moderation (skipped cleanly when AI_ENABLED=false).
+    if settings.AI_ENABLED:
+        try:
+            decision = await moderate_chat_message(payload.text)
+        except ModerationUnavailableError:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Chat moderation service is currently unavailable",
+            )
 
-    if not decision.allowed:
-        reason = decision.reason or "Message violates community guidelines"
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=f"Message blocked by moderation: {reason}",
-        )
+        if not decision.allowed:
+            reason = decision.reason or "Message violates community guidelines"
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"Message blocked by moderation: {reason}",
+            )
 
     # Persist accepted message before broadcasting.
     created_at = datetime.now(timezone.utc)

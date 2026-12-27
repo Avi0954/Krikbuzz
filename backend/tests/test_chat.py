@@ -26,7 +26,8 @@ from app.ws.manager import ws_manager
 
 
 @pytest.fixture()
-def env_setup():
+def env_setup(monkeypatch):
+    monkeypatch.setattr(settings, "AI_ENABLED", True)
     chat_rate_limiter.reset()
     engine = create_engine(
         "sqlite://",

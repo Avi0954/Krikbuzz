@@ -121,14 +121,15 @@ async def simulate_single_ball(
     event = serialize_ball_event(ball_out)
     # Broadcast strictly after DB commit inside generate_next_ball.
     await ws_manager.broadcast_event(match_id, event)
-    # Non-blocking AI commentary task.
-    asyncio.create_task(
-        generate_and_broadcast_commentary(
-            match_id=match_id,
-            ball_id=ball_out.id,
-            ball_seq=ball_out.seq,
-            structured_ball=event["data"],
-        ),
-        name=f"ai-commentary-{ball_out.seq}",
-    )
+    # Non-blocking AI commentary task (only when AI_ENABLED=true).
+    if settings.AI_ENABLED:
+        asyncio.create_task(
+            generate_and_broadcast_commentary(
+                match_id=match_id,
+                ball_id=ball_out.id,
+                ball_seq=ball_out.seq,
+                structured_ball=event["data"],
+            ),
+            name=f"ai-commentary-{ball_out.seq}",
+        )
     return ball_out

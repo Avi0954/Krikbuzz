@@ -454,25 +454,26 @@ class MatchSimulatorManager:
                 completed_innings_id = event.pop("_innings_completed_id", None)
                 # Commit-before-broadcast guarantee: event is already committed in DB.
                 await ws_manager.broadcast_event(settings.DEMO_MATCH_ID, event)
-                # Non-blocking async AI commentary: never delays score updates or WS delivery.
-                ball_data = event["data"]
-                asyncio.create_task(
-                    generate_and_broadcast_commentary(
-                        match_id=settings.DEMO_MATCH_ID,
-                        ball_id=ball_data["id"],
-                        ball_seq=ball_data["seq"],
-                        structured_ball=ball_data,
-                    ),
-                    name=f"ai-commentary-{ball_data['seq']}",
-                )
-                if completed_innings_id:
+                # Non-blocking async AI commentary (only when AI_ENABLED=true).
+                if settings.AI_ENABLED:
+                    ball_data = event["data"]
                     asyncio.create_task(
-                        generate_and_broadcast_innings_summary(
+                        generate_and_broadcast_commentary(
                             match_id=settings.DEMO_MATCH_ID,
-                            innings_id=completed_innings_id,
+                            ball_id=ball_data["id"],
+                            ball_seq=ball_data["seq"],
+                            structured_ball=ball_data,
                         ),
-                        name=f"innings-summary-{completed_innings_id}",
+                        name=f"ai-commentary-{ball_data['seq']}",
                     )
+                    if completed_innings_id:
+                        asyncio.create_task(
+                            generate_and_broadcast_innings_summary(
+                                match_id=settings.DEMO_MATCH_ID,
+                                innings_id=completed_innings_id,
+                            ),
+                            name=f"innings-summary-{completed_innings_id}",
+                        )
             try:
                 await asyncio.wait_for(
                     self._stop_event.wait(),

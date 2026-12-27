@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.db.session import get_db
 from app.schemas.ai import AskMatchRequest, AskMatchResponse
 from app.services.ask_match import (
@@ -24,6 +25,8 @@ async def ask_the_match(
     db: Session = Depends(get_db),
 ) -> AskMatchResponse:
     """Answer a question strictly using persisted match facts and Gemini validation."""
+    if not settings.AI_ENABLED:
+        return AskMatchResponse(answer="AI features are currently disabled.")
     try:
         answer = await answer_match_question(
             db, match_id=match_id, question=payload.question

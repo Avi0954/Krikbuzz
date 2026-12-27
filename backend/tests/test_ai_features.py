@@ -8,6 +8,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.config import settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import create_app
@@ -26,7 +27,8 @@ from app.ws.manager import ws_manager
 
 
 @pytest.fixture()
-def env_setup():
+def env_setup(monkeypatch):
+    monkeypatch.setattr(settings, "AI_ENABLED", True)
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
